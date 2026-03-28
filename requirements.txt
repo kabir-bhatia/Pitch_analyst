@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+google-genai
+googlesearch-python
+pypdf
+requests

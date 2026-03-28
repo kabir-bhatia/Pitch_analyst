@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pitch Analyst AI</title>
+    <style>
+        /* ── Reset & Base ── */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* ── Header ── */
+        .header {
+            width: 100%;
+            max-width: 800px;
+            padding: 24px 20px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .header span {
+            font-size: 13px;
+            color: #666;
+        }
+
+        /* reset button in header */
+        #resetBtn {
+            background: none;
+            border: 1px solid #333;
+            color: #888;
+            padding: 6px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        #resetBtn:hover { border-color: #666; color: #ccc; }
+
+        /* ── Chat Window ── */
+        #chatbox {
+            width: 100%;
+            max-width: 800px;
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* ── Individual Messages ── */
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 85%;
+        }
+
+        .message.user { align-self: flex-end; align-items: flex-end; }
+        .message.ai   { align-self: flex-start; align-items: flex-start; }
+
+        .message .label {
+            font-size: 11px;
+            color: #555;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .message .bubble {
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap; /* preserves line breaks in JSON output */
+        }
+
+        .message.user .bubble {
+            background: #1a73e8;
+            color: #fff;
+            border-bottom-right-radius: 3px;
+        }
+
+        .message.ai .bubble {
+            background: #1e1e1e;
+            color: #e0e0e0;
+            border: 1px solid #2a2a2a;
+            border-bottom-left-radius: 3px;
+        }
+
+        /* file badge shown above user message when file is attached */
+        .file-badge {
+            font-size: 12px;
+            background: #1a3a1a;
+            color: #4caf50;
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-bottom: 6px;
+            border: 1px solid #2d5a2d;
+        }
+
+        /* loading dots animation */
+        .thinking .bubble {
+            color: #555;
+            font-style: italic;
+        }
+
+        /* ── Input Area ── */
+        .input-area {
+            width: 100%;
+            max-width: 800px;
+            padding: 12px 20px 24px;
+        }
+
+        /* shows filename when file is selected */
+        #fileIndicator {
+            font-size: 12px;
+            color: #4caf50;
+            margin-bottom: 8px;
+            padding-left: 4px;
+            min-height: 18px;
+        }
+
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #1e1e1e;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 8px 12px;
+        }
+
+        .input-row:focus-within {
+            border-color: #1a73e8;
+        }
+
+        /* hidden real file input — we trigger it via the + button */
+        #fileInput { display: none; }
+
+        /* + button to open file picker */
+        #attachBtn {
+            background: none;
+            border: 1px solid #333;
+            color: #888;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s;
+            line-height: 1;
+        }
+        #attachBtn:hover { border-color: #1a73e8; color: #1a73e8; }
+
+        #messageInput {
+            flex: 1;
+            background: none;
+            border: none;
+            outline: none;
+            color: #e0e0e0;
+            font-size: 14px;
+            resize: none;
+            height: 36px;
+            line-height: 36px;
+            font-family: inherit;
+        }
+
+        #sendBtn {
+            background: #1a73e8;
+            border: none;
+            color: white;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background 0.2s;
+        }
+        #sendBtn:hover { background: #1557b0; }
+        #sendBtn:disabled { background: #333; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>⚡ Pitch Analyst</h1>
+    <button id="resetBtn" onclick="resetChat()">Reset Chat</button>
+</div>
+
+<div id="chatbox">
+    <!-- messages appear here dynamically via JavaScript -->
+</div>
+
+<div class="input-area">
+    <div id="fileIndicator"></div>
+    <div class="input-row">
+        <!-- hidden file input, accepts pdf and txt only -->
+        <input type="file" id="fileInput" accept=".pdf,.txt" onchange="handleFileSelect()">
+        
+        <!-- clicking this triggers the hidden file input above -->
+        <button id="attachBtn" onclick="document.getElementById('fileInput').click()">+</button>
+        
+        <input
+            type="text"
+            id="messageInput"
+            placeholder="Ask about a pitch or upload a file..."
+            onkeydown="if(event.key === 'Enter') sendMessage()"
+        />
+        
+        <button id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+</div>
+
+<script>
+    // This variable holds the selected file (if any)
+    // It's null when no file is attached
+    let selectedFile = null;
+
+    // Called when user selects a file via the + button
+    function handleFileSelect() {
+        const fileInput = document.getElementById('fileInput');
+        if (fileInput.files.length > 0) {
+            selectedFile = fileInput.files[0];
+            // Show filename above input box so user knows file is attached
+            document.getElementById('fileIndicator').textContent = `📎 ${selectedFile.name}`;
+        }
+    }
+
+    // Adds a message bubble to the chat window
+    function addMessage(role, text, filename = null) {
+        const chatbox = document.getElementById('chatbox');
+        
+        const wrapper = document.createElement('div');
+        wrapper.className = `message ${role}`;
+
+        // label above bubble (YOU or ANALYST)
+        const label = document.createElement('div');
+        label.className = 'label';
+        label.textContent = role === 'user' ? 'You' : 'Analyst';
+        wrapper.appendChild(label);
+
+        // if a file was attached, show a green badge above the bubble
+        if (filename) {
+            const badge = document.createElement('div');
+            badge.className = 'file-badge';
+            badge.textContent = `📄 ${filename}`;
+            wrapper.appendChild(badge);
+        }
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = text;
+        wrapper.appendChild(bubble);
+
+        chatbox.appendChild(wrapper);
+        // scroll to bottom so latest message is always visible
+        chatbox.scrollTop = chatbox.scrollHeight;
+        
+        return bubble; // return bubble so we can update it (for loading state)
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const message = input.value.trim();
+
+        // don't send if both message and file are empty
+        if (!message && !selectedFile) return;
+
+        const displayMessage = message || "Analyze this pitch";
+        addMessage('user', displayMessage, selectedFile ? selectedFile.name : null);
+        
+        input.value = '';
+        sendBtn.disabled = true;
+
+        // show loading indicator while waiting for backend
+        const thinkingWrapper = document.createElement('div');
+        thinkingWrapper.className = 'message ai thinking';
+        const thinkingLabel = document.createElement('div');
+        thinkingLabel.className = 'label';
+        thinkingLabel.textContent = 'Analyst';
+        const thinkingBubble = document.createElement('div');
+        thinkingBubble.className = 'bubble';
+        thinkingBubble.textContent = 'Analyzing...';
+        thinkingWrapper.appendChild(thinkingLabel);
+        thinkingWrapper.appendChild(thinkingBubble);
+        document.getElementById('chatbox').appendChild(thinkingWrapper);
+        document.getElementById('chatbox').scrollTop = document.getElementById('chatbox').scrollHeight;
+
+        // FormData is how browsers send files + text together to a server
+        // It's the browser equivalent of a multipart HTTP request
+        const formData = new FormData();
+        formData.append('message', displayMessage);
+        if (selectedFile) {
+            formData.append('file', selectedFile);
+        }
+
+        try {
+            // fetch() sends an HTTP POST request to your FastAPI backend
+            // It's the browser equivalent of requests.post() in Python
+            // "http://localhost:8000/chat" — this is where your backend is running
+            const response = await fetch('http://localhost:8000/chat', {
+                method: 'POST',
+                body: formData  // no Content-Type header needed — browser sets it automatically for FormData
+            });
+
+            const data = await response.json(); // parse JSON response from backend
+            
+            // remove loading indicator and show real response
+            thinkingWrapper.remove();
+            addMessage('ai', data.reply);
+
+        } catch (error) {
+            thinkingWrapper.remove();
+            addMessage('ai', 'Error: Could not reach backend. Make sure backend.py is running.');
+        }
+
+        // reset file state after sending
+        selectedFile = null;
+        document.getElementById('fileInput').value = '';
+        document.getElementById('fileIndicator').textContent = '';
+        sendBtn.disabled = false;
+    }
+
+    async function resetChat() {
+        // sends POST to /reset endpoint which clears the chat session on backend
+        await fetch('http://localhost:8000/reset', { method: 'POST' });
+        document.getElementById('chatbox').innerHTML = '';
+        selectedFile = null;
+        document.getElementById('fileIndicator').textContent = '';
+    }
+</script>
+
+</body>
+</html>
+```
+
+---
+
+**How to run it:**
+
+In your VS Code terminal (Command Prompt), run:
+```
+cd E:\machilne_learning\LearningAI
+uvicorn backend:app --reload
