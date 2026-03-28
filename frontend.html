@@ -323,7 +323,7 @@
             // fetch() sends an HTTP POST request to your FastAPI backend
             // It's the browser equivalent of requests.post() in Python
             // "http://localhost:8000/chat" — this is where your backend is running
-            const response = await fetch('http://localhost:8000/chat', {
+            const response = await fetch('/chat', {
                 method: 'POST',
                 body: formData  // no Content-Type header needed — browser sets it automatically for FormData
             });
@@ -348,7 +348,7 @@
 
     async function resetChat() {
         // sends POST to /reset endpoint which clears the chat session on backend
-        await fetch('http://localhost:8000/reset', { method: 'POST' });
+        await fetch('/reset', { method: 'POST' });
         document.getElementById('chatbox').innerHTML = '';
         selectedFile = null;
         document.getElementById('fileIndicator').textContent = '';
@@ -361,9 +361,9 @@
 
 ---
 
-**How to run it:**
+<!-- **How to run it:**
 
 In your VS Code terminal (Command Prompt), run:
 ```
 cd E:\machilne_learning\LearningAI
-uvicorn backend:app --reload
+uvicorn backend:app --reload -->

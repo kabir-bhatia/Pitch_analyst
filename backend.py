@@ -3,6 +3,7 @@
 # from the browser and respond to them
 from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from google import genai
 from googlesearch import search
 import pypdf
@@ -24,6 +25,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.get("/")
+async def serve_frontend():
+    with open("frontend.html", "r", encoding="utf-8") as f:
+        return HTMLResponse(content=f.read())
 
 # ─── Gemini Setup (same as before) ───────────────────────────────
 client = genai.Client()
